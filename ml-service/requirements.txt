@@ -1,0 +1,12 @@
+fastapi
+uvicorn[standard]
+python-multipart
+numpy
+opencv-python-headless
+pillow
+scipy
+torch
+torchvision
+ultralytics==8.4.190
+pytest
+httpx
