@@ -1,0 +1,28 @@
+gate,T,sparse_model,dense_model,MAE,RMSE,routed_to_sparse
+CSRNet -> P2PNet,50,csrnet,p2pnet,57.25,96.03,0
+CSRNet -> P2PNet,75,csrnet,p2pnet,57.8,96.18,4
+CSRNet -> P2PNet,100,csrnet,p2pnet,57.64,96.15,7
+CSRNet -> P2PNet,150,csrnet,p2pnet,59.07,97.28,24
+CSRNet -> P2PNet,200,csrnet,p2pnet,60.12,97.72,47
+CSRNet -> P2PNet,250,csrnet,p2pnet,62.8,98.68,73
+CSRNet -> P2PNet,300,csrnet,p2pnet,62.91,98.76,87
+CSRNet -> P2PNet,400,csrnet,p2pnet,64.69,100.38,110
+CSRNet -> P2PNet,500,csrnet,p2pnet,69.03,105.68,136
+YOLO / P2PNet (full pipeline),50,yolo,p2pnet,57.25,96.03,0
+YOLO / P2PNet (full pipeline),75,yolo,p2pnet,58.44,96.53,4
+YOLO / P2PNet (full pipeline),100,yolo,p2pnet,58.84,96.7,7
+YOLO / P2PNet (full pipeline),150,yolo,p2pnet,64.16,100.79,24
+YOLO / P2PNet (full pipeline),200,yolo,p2pnet,76.41,112.64,47
+YOLO / P2PNet (full pipeline),250,yolo,p2pnet,89.04,123.97,73
+YOLO / P2PNet (full pipeline),300,yolo,p2pnet,101.15,136.15,87
+YOLO / P2PNet (full pipeline),400,yolo,p2pnet,131.47,171.82,110
+YOLO / P2PNet (full pipeline),500,yolo,p2pnet,170.01,215.65,136
+YOLO / CSRNet,50,yolo,csrnet,78.92,123.65,0
+YOLO / CSRNet,75,yolo,csrnet,79.56,123.93,4
+YOLO / CSRNet,100,yolo,csrnet,80.12,124.08,7
+YOLO / CSRNet,150,yolo,csrnet,84.01,126.43,24
+YOLO / CSRNet,200,yolo,csrnet,95.21,135.75,47
+YOLO / CSRNet,250,yolo,csrnet,105.16,144.64,73
+YOLO / CSRNet,300,yolo,csrnet,117.16,155.16,87
+YOLO / CSRNet,400,yolo,csrnet,145.7,186.38,110
+YOLO / CSRNet,500,yolo,csrnet,179.9,225.01,136
