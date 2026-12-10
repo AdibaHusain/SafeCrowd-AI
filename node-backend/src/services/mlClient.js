@@ -1,0 +1,45 @@
+const env = require('../config/env');
+const { AppError } = require('../middleware/errors');
+
+/**
+ * Sends one frame to the ML service (POST /infer/pipeline) and returns its JSON.
+ * Node 18+ has fetch / FormData / Blob built in, so no extra packages are needed.
+ */
+async function inferFrame(buffer, filename = 'frame.jpg', mimetype = 'image/jpeg') {
+  const form = new FormData();
+  form.append('frame', new Blob([buffer], { type: mimetype }), filename);
+
+  let res;
+  try {
+    res = await fetch(`${env.mlServiceUrl}/infer/pipeline`, {
+      method: 'POST',
+      body: form,
+      signal: AbortSignal.timeout(env.mlTimeoutMs),
+    });
+  } catch (e) {
+    const timedOut = e && (e.name === 'TimeoutError' || e.name === 'AbortError');
+    throw new AppError(502, timedOut ? `ML service timed out after ${env.mlTimeoutMs} ms.` : 'ML service is unavailable.');
+  }
+
+  if (!res.ok) {
+    let detail = `ML service returned HTTP ${res.status}.`;
+    try {
+      const body = await res.json();
+      if (body && body.detail) detail = String(body.detail);
+    } catch (e) { /* keep the default message */ }
+    // 400 from the ML service means "that is not an image": the caller's fault, not a gateway problem.
+    throw new AppError(res.status === 400 ? 400 : 502, detail);
+  }
+  return res.json();
+}
+
+async function mlHealth() {
+  try {
+    const res = await fetch(`${env.mlServiceUrl}/health`, { signal: AbortSignal.timeout(2000) });
+    return res.ok ? 'up' : 'down';
+  } catch (e) {
+    return 'down';
+  }
+}
+
+module.exports = { inferFrame, mlHealth };
