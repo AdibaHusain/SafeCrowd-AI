@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SafeCrowd Capture Client</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header><h1>SafeCrowd <span>Capture Client</span></h1><div id="who"></div></header>
+
+  <main>
+    <!-- 1. Login -->
+    <section id="loginCard" class="card">
+      <h2>1. Login</h2>
+      <label>Backend URL <input id="apiUrl" type="text"></label>
+      <label>Email <input id="email" type="email" value="operator@safecrowd.local"></label>
+      <label>Password <input id="password" type="password" value="Operator@12345"></label>
+      <button id="loginBtn">Login</button>
+      <p id="loginMsg" class="msg"></p>
+    </section>
+
+    <!-- 2. Capture -->
+    <section id="captureCard" class="card hidden">
+      <h2>2. Capture</h2>
+      <div class="row">
+        <label>Source
+          <select id="source">
+            <option value="webcam">Webcam</option>
+            <option value="video">Video file</option>
+          </select>
+        </label>
+        <label id="fileLabel" class="hidden">Video file <input id="file" type="file" accept="video/*"></label>
+        <label>Frames per second
+          <select id="fps"><option>0.5</option><option selected>1</option><option>2</option><option>5</option></select>
+        </label>
+        <label>Session name <input id="sessName" type="text" value="Demo session"></label>
+      </div>
+      <div class="row">
+        <button id="startBtn">Start</button>
+        <button id="stopBtn" class="danger" disabled>Stop</button>
+      </div>
+      <p id="status" class="msg"></p>
+
+      <div class="grid">
+        <div>
+          <video id="video" autoplay muted playsinline controls></video>
+          <canvas id="canvas" class="hidden"></canvas>
+        </div>
+        <div id="result">
+          <div class="big" id="count">-</div>
+          <div class="label">estimated people</div>
+          <div id="level" class="badge normal">no data</div>
+          <table>
+            <tr><td>Model used</td><td id="model">-</td></tr>
+            <tr><td>Risk score</td><td id="risk">-</td></tr>
+            <tr><td>Inference time</td><td id="ms">-</td></tr>
+            <tr><td>Frames sent</td><td id="sent">0</td></tr>
+            <tr><td>Errors</td><td id="errs">0</td></tr>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
