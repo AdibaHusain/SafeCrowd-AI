@@ -20,6 +20,7 @@ const User = require('../src/models/User');
 
 const JPEG = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
 
+let lastMlBody = '';
 let fakeMl, mlMode = { level: 'critical', count: 400, fail: false };
 let server, app, io, base, adminToken, opToken;
 
@@ -27,13 +28,16 @@ function startFakeMl() {
   return new Promise((resolve) => {
     fakeMl = http.createServer((req, res) => {
       if (req.url === '/health') { res.setHeader('content-type', 'application/json'); return res.end('{"status":"ok"}'); }
-      req.resume();
+      const chunks = [];
+      req.on('data', (c) => chunks.push(c));
       req.on('end', () => {
+        lastMlBody = Buffer.concat(chunks).toString('latin1');
         if (mlMode.fail) { res.statusCode = 500; return res.end('{"detail":"boom"}'); }
         res.setHeader('content-type', 'application/json');
         res.end(JSON.stringify({
           model_used: 'p2pnet', estimated_count: mlMode.count, density_map_available: true, density_map_base64: 'AAAA',
           boxes: [], risk_score: 1, alert_level: mlMode.level, audio_risk: null, inference_time_ms: 12.5,
+          smoothed_count: mlMode.count, trend_per_s: 1.5, seconds_to_critical: 20, early_warning: true, zones: null,
         }));
       });
     }).listen(0, '127.0.0.1', () => resolve(fakeMl.address().port));
@@ -136,6 +140,9 @@ describe('frames -> ML -> db -> alerts -> socket', () => {
     expect(r1.status).toBe(200);
     expect(r1.body).toMatchObject({ model_used: 'p2pnet', estimated_count: 400, alert_level: 'critical', audio_risk: null });
     expect(r1.body.readingId).toBeDefined();
+    expect(lastMlBody).toContain('name="session_id"');                 // forwarded for the risk engine
+    expect(lastMlBody).toContain(sessionId);
+    expect(r1.body).toMatchObject({ early_warning: true, seconds_to_critical: 20 });
     expect(r1.body.timestamp).toBeDefined();
     await post(); // same level inside cooldown -> no 2nd alert
 

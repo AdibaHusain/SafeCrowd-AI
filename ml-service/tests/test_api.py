@@ -10,7 +10,8 @@ from app.config import settings
 from app.main import app
 
 CONTRACT_KEYS = {"model_used", "estimated_count", "density_map_available", "density_map_base64",
-                 "boxes", "risk_score", "alert_level", "audio_risk", "inference_time_ms"}
+                 "boxes", "risk_score", "alert_level", "audio_risk", "inference_time_ms",
+                 "smoothed_count", "trend_per_s", "seconds_to_critical", "early_warning", "zones"}
 
 
 @pytest.fixture(scope="module")
@@ -66,3 +67,18 @@ def test_gate_selects_model(client, jpg_bytes):
         assert _post(client, "/infer/pipeline", jpg_bytes).json()["model_used"] == "yolo"
     finally:
         settings.gate_threshold = old
+
+
+def test_session_id_enables_risk_engine(client, jpg_bytes):
+    r = client.post("/infer/pipeline", files={"frame": ("t.jpg", jpg_bytes, "image/jpeg")}, data={"session_id": "pytest-s1"})
+    assert r.status_code == 200, r.text
+    b = r.json()
+    assert b["smoothed_count"] is not None and b["early_warning"] is False
+    assert b["zones"]["rows"] == 3 and b["zones"]["cols"] == 3
+    assert client.delete("/risk/pytest-s1").status_code == 200
+
+
+def test_without_session_id_is_stateless(client, jpg_bytes):
+    b = _post(client, "/infer/pipeline", jpg_bytes).json()
+    assert b["smoothed_count"] is None and b["early_warning"] is None
+    assert b["zones"] is not None                      # zones need only the density map

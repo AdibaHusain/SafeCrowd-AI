@@ -24,7 +24,7 @@ router.post('/', upload.fields([{ name: 'frame', maxCount: 1 }, { name: 'audio',
   if (!session) throw new AppError(404, 'Session not found.');
   if (session.endedAt) throw new AppError(400, 'Session has already ended.');
 
-  const result = await inferFrame(frame.buffer, frame.originalname || 'frame.jpg', frame.mimetype || 'image/jpeg');
+  const result = await inferFrame(frame.buffer, frame.originalname || 'frame.jpg', frame.mimetype || 'image/jpeg', session._id);
 
   const reading = await Reading.create({
     sessionId: session._id,
@@ -34,6 +34,9 @@ router.post('/', upload.fields([{ name: 'frame', maxCount: 1 }, { name: 'audio',
     alert_level: result.alert_level,
     audio_risk: result.audio_risk ?? null,
     inference_time_ms: result.inference_time_ms,
+    smoothed_count: result.smoothed_count ?? null,
+    seconds_to_critical: result.seconds_to_critical ?? null,
+    early_warning: result.early_warning ?? null,
   });
 
   const alert = await maybeCreateAlert({ sessionId: session._id, readingId: reading._id, result });

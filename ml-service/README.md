@@ -38,3 +38,12 @@ pytest -q
 - CSRNet output sum = people count (no division by 64).
 - `app/risk.py` is a temporary count-threshold risk function; the real risk engine comes in Phase 2.
 - If a model fails to load, the service still starts; `/health` shows why and the pipeline falls back to the CSRNet count.
+
+## Risk engine (contract v0.3)
+
+`POST /infer/pipeline` accepts an optional form field `session_id`. With it, `app/risk_engine.py` keeps state per session:
+EMA-smoothed count, trend (people per second), `seconds_to_critical`, `early_warning`, and hysteresis on the alert level.
+Without it the call is stateless (plain count thresholds). `zones` (3x3 grid from the density map) is always returned by
+the pipeline endpoint. `DELETE /risk/{session_id}` forgets a session; idle sessions expire after 10 minutes.
+All thresholds and time constants are environment variables (see `app/config.py`).
+Unit tests with fake sequences: `pytest tests/test_risk_engine.py -q`.

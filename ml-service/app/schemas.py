@@ -1,5 +1,5 @@
 """Response models. They mirror docs/api-contract.md (v0.2), section 4."""
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel
 
@@ -22,3 +22,9 @@ class InferenceResult(BaseModel):
     alert_level: str                      # normal | watch | warning | critical
     audio_risk: Optional[float] = None    # filled when the audio branch exists
     inference_time_ms: float
+    # Added in contract v0.3. Filled by /infer/pipeline only (null on the single-model endpoints).
+    smoothed_count: Optional[float] = None
+    trend_per_s: Optional[float] = None            # people per second, positive = growing
+    seconds_to_critical: Optional[float] = None    # null = not growing / unknown, 0 = already critical
+    early_warning: Optional[bool] = None
+    zones: Optional[Dict[str, Any]] = None

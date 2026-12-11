@@ -5,8 +5,10 @@ const { AppError } = require('../middleware/errors');
  * Sends one frame to the ML service (POST /infer/pipeline) and returns its JSON.
  * Node 18+ has fetch / FormData / Blob built in, so no extra packages are needed.
  */
-async function inferFrame(buffer, filename = 'frame.jpg', mimetype = 'image/jpeg') {
+async function inferFrame(buffer, filename = 'frame.jpg', mimetype = 'image/jpeg', sessionId = null) {
   const form = new FormData();
+  // session_id lets the ML service's risk engine smooth the count and compute the trend per session (contract v0.3)
+  if (sessionId) form.append('session_id', String(sessionId));
   form.append('frame', new Blob([buffer], { type: mimetype }), filename);
 
   let res;
@@ -42,4 +44,11 @@ async function mlHealth() {
   }
 }
 
-module.exports = { inferFrame, mlHealth };
+// Tell the ML service to forget a finished session's risk state. Best effort: errors are ignored.
+async function resetRisk(sessionId) {
+  try {
+    await fetch(`${env.mlServiceUrl}/risk/${encodeURIComponent(String(sessionId))}`, { method: 'DELETE', signal: AbortSignal.timeout(2000) });
+  } catch (e) { /* the ML service also expires idle sessions by itself */ }
+}
+
+module.exports = { inferFrame, mlHealth, resetRisk };

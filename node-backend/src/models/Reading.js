@@ -10,6 +10,9 @@ const readingSchema = new mongoose.Schema({
   alert_level: String,
   audio_risk: { type: Number, default: null },
   inference_time_ms: Number,
+  smoothed_count: { type: Number, default: null },        // risk engine (contract v0.3)
+  seconds_to_critical: { type: Number, default: null },
+  early_warning: { type: Boolean, default: null },
 });
 readingSchema.index({ sessionId: 1, timestamp: -1 });
 
