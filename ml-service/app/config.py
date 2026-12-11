@@ -35,5 +35,15 @@ class Settings:
     warning_at: float = float(_env("WARNING_AT", 200))
     critical_at: float = float(_env("CRITICAL_AT", 350))
 
+    # Risk engine (app/risk_engine.py)
+    ema_tau_s: float = float(_env("EMA_TAU_S", 3.0))                  # smoothing: bigger = smoother, slower
+    trend_window_s: float = float(_env("TREND_WINDOW_S", 10.0))       # window for the slope
+    early_warning_s: float = float(_env("EARLY_WARNING_S", 30.0))     # warn if critical is predicted within this
+    min_slope_per_s: float = float(_env("MIN_SLOPE_PER_S", 0.5))      # slower growth than this is ignored
+    hysteresis: float = float(_env("HYSTERESIS", 0.10))
+    zone_rows: int = int(_env("ZONE_ROWS", 3))
+    zone_cols: int = int(_env("ZONE_COLS", 3))
+    zone_factor: float = float(_env("ZONE_FACTOR", 0.5))
+
 
 settings = Settings()

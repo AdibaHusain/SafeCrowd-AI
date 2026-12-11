@@ -2,6 +2,7 @@ const router = require('express').Router();
 const mongoose = require('mongoose');
 const Session = require('../models/Session');
 const { AppError, wrap } = require('../middleware/errors');
+const { resetRisk } = require('../services/mlClient');
 
 const SOURCES = ['webcam', 'video', 'rtsp'];
 const toPublic = (s) => ({
@@ -32,6 +33,7 @@ router.patch('/:id/end', wrap(async (req, res) => {
   if (!session.endedAt) {
     session.endedAt = new Date();
     await session.save();
+    resetRisk(session._id);
   }
   res.json(toPublic(session));
 }));

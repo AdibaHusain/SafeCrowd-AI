@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 0.2.1 |
+| **Version** | 0.3 |
 | **Status** | Draft for implementation |
 | **Maintainer** | Adiba Husain (Team Lead) |
 | **Applies to** | `ml-service`, `node-backend`, `capture-client`, `frontend` |
@@ -80,6 +80,7 @@ Request: `multipart/form-data`
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `frame` | file | yes | A JPEG or PNG image |
+| `session_id` | string | no | Identifies the camera/video session. When present, the risk engine smooths the count and tracks the trend per session (Section 4.2.1). When absent, `risk_score` and `alert_level` come from plain count thresholds |
 
 Response `200`:
 ```json
@@ -94,7 +95,17 @@ Response `200`:
   "risk_score": 0.36,
   "alert_level": "watch",
   "audio_risk": null,
-  "inference_time_ms": 85.3
+  "inference_time_ms": 85.3,
+  "smoothed_count": 138.4,
+  "trend_per_s": 2.1,
+  "seconds_to_critical": 101.0,
+  "early_warning": false,
+  "zones": {
+    "rows": 3, "cols": 3,
+    "counts": [[40.1, 12.0, 3.0], [20.4, 30.2, 5.0], [10.0, 8.9, 13.0]],
+    "levels": [["watch", "normal", "normal"], ["normal", "normal", "normal"], ["normal", "normal", "normal"]],
+    "hotspot": { "row": 0, "col": 0, "count": 40.1, "share": 0.281 }
+  }
 }
 ```
 
@@ -109,6 +120,19 @@ Response `200`:
 | `alert_level` | string | One of the levels in Section 3.1 |
 | `audio_risk` | number or null | Audio risk (0.0 to 1.0) when audio analysis is available; otherwise `null` |
 | `inference_time_ms` | number | Processing time inside the ML service, in milliseconds |
+| `smoothed_count` | number or null | EMA-smoothed count of the session. `null` without `session_id` |
+| `trend_per_s` | number or null | Slope of the smoothed count in people per second (positive = growing). `null` until enough frames |
+| `seconds_to_critical` | number or null | Predicted seconds until the critical threshold at the current trend. `0` = already critical, `null` = not growing or unknown |
+| `early_warning` | boolean or null | `true` when critical is predicted within 30 s. Raises `alert_level` to at least `warning` |
+| `zones` | object or null | Per-zone counts and levels on a rows x cols grid, plus the busiest zone (`hotspot`). `null` if no density map |
+
+### 4.2.1 Risk engine
+
+`risk_score` and `alert_level` of `/infer/pipeline` are computed per session: the count is smoothed (EMA), the alert level
+rises at once but falls only when the count is clearly below the threshold (10 % hysteresis), and a rising trend that
+will reach the critical threshold within 30 s raises the level to at least `warning` (`early_warning`). `DELETE /risk/{session_id}`
+forgets a session; idle sessions expire after 10 minutes. The single-model endpoints stay stateless and return `null` for the new fields.
+The backend sends its own `sessionId` as `session_id`.
 
 Bounding box object:
 
@@ -288,3 +312,4 @@ requires a new version and notice to all component owners.
 | 0.1 | 2026-11-24 | Initial ML pipeline and backend interface |
 | 0.2 | 2026-11-29 | Added `/infer/audio`, `audio_risk`, single-model endpoints, session end, Socket.IO authentication, data model |
 | 0.2.1 | 2026-12-11 | Clarified: ML request timeout is at least 30 s on CPU (the backend default is 30000 ms). No field changes |
+| 0.3 | 2026-12-11 | Added optional request field `session_id` and optional response fields `smoothed_count`, `trend_per_s`, `seconds_to_critical`, `early_warning`, `zones` (risk engine). Backward compatible |

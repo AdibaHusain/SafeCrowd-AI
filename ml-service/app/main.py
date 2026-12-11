@@ -1,7 +1,8 @@
 import logging
+from typing import Optional
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
 from .pipeline import pipeline
@@ -17,7 +18,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="SafeCrowdAI ML Service", version="0.2.0", lifespan=lifespan)
+app = FastAPI(title="SafeCrowdAI ML Service", version="0.3.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 
@@ -51,8 +52,17 @@ def health():
 
 
 @app.post("/infer/pipeline", response_model=InferenceResult)
-def infer_pipeline(frame: UploadFile = File(...)):
-    return _run(pipeline.run_pipeline, frame)
+def infer_pipeline(frame: UploadFile = File(...), session_id: Optional[str] = Form(None)):
+    # With a session_id the risk engine keeps smoothing/trend per session. Without it, the result is stateless.
+    sid = (session_id or "").strip() or None
+    return _run(lambda rgb: pipeline.run_pipeline(rgb, sid), frame)
+
+
+@app.delete("/risk/{session_id}")
+def reset_risk(session_id: str):
+    """Forget the risk state of one session (call when a session ends). Idle sessions expire by themselves."""
+    pipeline.risk.reset(session_id)
+    return {"status": "ok"}
 
 
 @app.post("/infer/csrnet", response_model=InferenceResult)
