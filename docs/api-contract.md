@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 0.2 |
+| **Version** | 0.2.1 |
 | **Status** | Draft for implementation |
 | **Maintainer** | Adiba Husain (Team Lead) |
 | **Applies to** | `ml-service`, `node-backend`, `capture-client`, `frontend` |
@@ -275,8 +275,8 @@ Density maps and bounding boxes are forwarded to clients in real time but are no
 
 - Frame submission rate from the capture client: 2 to 5 frames per second.
 - Inference time varies by model. P2PNet is the slowest, and a single frame may take several
-  hundred milliseconds or more on CPU. The backend must use a request timeout of at least 10 seconds
-  and must not block new frames while a previous one is in progress (drop or queue frames).
+  hundred milliseconds or more on CPU. The backend must use a request timeout of at least 30 seconds on CPU
+  (10 seconds is enough on a GPU) and must not block new frames while a previous one is in progress (drop or queue frames).
 
 ## 9. Versioning and Changelog
 
@@ -287,3 +287,4 @@ requires a new version and notice to all component owners.
 |---|---|---|
 | 0.1 | 2026-11-24 | Initial ML pipeline and backend interface |
 | 0.2 | 2026-11-29 | Added `/infer/audio`, `audio_risk`, single-model endpoints, session end, Socket.IO authentication, data model |
+| 0.2.1 | 2026-12-11 | Clarified: ML request timeout is at least 30 s on CPU (the backend default is 30000 ms). No field changes |
