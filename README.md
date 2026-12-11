@@ -63,9 +63,9 @@ flowchart LR
 | Component | Folder | Technology | Status |
 |---|---|---|---|
 | ML training and evaluation | [`ml-training/`](ml-training) | PyTorch, Ultralytics, Kaggle notebooks | Done |
-| ML service | `ml-service/` | FastAPI, PyTorch | In progress |
-| Backend | [`node-backend/`](node-backend) | Express, Socket.IO, MongoDB | In progress |
-| Capture client | [`capture-client/`](capture-client) | Browser (webcam / video upload) | Planned |
+| ML service | [`ml-service/`](ml-service) | FastAPI, PyTorch | Done |
+| Backend | [`node-backend/`](node-backend) | Express, Socket.IO, MongoDB | Done (core) |
+| Capture client | [`capture-client/`](capture-client) | Browser (webcam / video upload) | Done |
 | Dashboard | [`frontend/`](frontend) | React, Vite, Tailwind | Planned |
 | Audio branch | [`ml-training/audio/`](ml-training/audio) | PANNs | Planned |
 | Documentation | [`docs/`](docs) | Markdown | Ongoing |
@@ -80,14 +80,16 @@ evaluated on a **WiderPerson hold-out set** with detection metrics.
 | Model | Role in pipeline | Dataset | Result |
 |---|---|---|---|
 | **CSRNet** | Fast density estimation, runs on every frame (the gate) | ShanghaiTech Part A | MAE **78.92**, RMSE **123.65** |
-| **P2PNet** | Dense-scene verification | ShanghaiTech Part A | MAE **62.85**, RMSE **99.00** |
+| **P2PNet** | Dense-scene verification | ShanghaiTech Part A | MAE **62.85** (training-time evaluation), **57.25** through the ML service pipeline |
 | **YOLOv9m** | Sparse-scene person detection with boxes | WiderPerson (hold-out, 500 images) | mAP50 **0.793**, mAP50-95 **0.493**, precision 0.814, recall 0.682 |
 
 > **Notes**
 > - CSRNet's best epoch (233 of 300) was selected on the test set, so its MAE is slightly optimistic. A cleaner
 >   protocol (a held-out validation split) is planned.
-> - YOLO is measured with mAP, CSRNet and P2PNet with count error, so the numbers are not directly comparable.
->   A common count-based comparison, including the gated pipeline, is part of the planned ablation study.
+> - P2PNet: 62.85 comes from the training-time offline evaluation, 57.25 from the service pipeline (same weights, the
+>   difference is preprocessing). Service-pipeline numbers are used for the model comparison.
+> - YOLO is measured with mAP above. A common count-based comparison of all models and of the gate (accuracy, speed,
+>   boxes; Part A and cross-dataset Part B) is in [`docs/ablation.md`](docs/ablation.md).
 > - YOLO numbers use the recommended inference settings (conf 0.25, NMS IoU 0.7, max_det 1000).
 
 <details>
