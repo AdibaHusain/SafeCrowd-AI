@@ -28,3 +28,14 @@ class InferenceResult(BaseModel):
     seconds_to_critical: Optional[float] = None    # null = not growing / unknown, 0 = already critical
     early_warning: Optional[bool] = None
     zones: Optional[Dict[str, Any]] = None
+
+
+class AudioLabel(BaseModel):
+    label: str
+    score: float
+
+
+class AudioResult(BaseModel):
+    audio_risk: float                     # 0.0 - 1.0
+    top_labels: List[AudioLabel]
+    inference_time_ms: float

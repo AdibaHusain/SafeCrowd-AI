@@ -146,9 +146,15 @@ describe('frames -> ML -> db -> alerts -> socket', () => {
     expect(r1.body.timestamp).toBeDefined();
     await post(); // same level inside cooldown -> no 2nd alert
 
+    // an optional audio clip is forwarded to the ML service (the fake ML ignores it, so audio_risk stays null)
+    const wav = Buffer.from('UklGRiQAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQAAAAA=', 'base64');
+    const withAudio = await post().attach('audio', wav, 'a.wav');
+    expect(withAudio.status).toBe(200);
+    expect(lastMlBody).toContain('name="audio"');
+
     await new Promise((r) => setTimeout(r, 300));
     sock.close();
-    expect(events.filter((e) => e[0] === 'reading')).toHaveLength(2);
+    expect(events.filter((e) => e[0] === 'reading')).toHaveLength(3);
     expect(events.filter((e) => e[0] === 'alert')).toHaveLength(1);
 
     const alerts = await request(app).get(`/api/alerts?sessionId=${sessionId}`).set(auth(opToken));
