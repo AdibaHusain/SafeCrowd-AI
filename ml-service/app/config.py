@@ -45,5 +45,11 @@ class Settings:
     zone_cols: int = int(_env("ZONE_COLS", 3))
     zone_factor: float = float(_env("ZONE_FACTOR", 0.5))
 
+    # Audio branch (app/audio.py)
+    audio_model: str = _env("AUDIO_MODEL", "MIT/ast-finetuned-audioset-10-10-0.4593")
+    # Off by default: audio_risk is only reported. When on, a loud, dangerous sound lifts "normal" to "watch".
+    audio_fusion: bool = _env("AUDIO_FUSION", "false").lower() in ("1", "true", "yes")
+    audio_fusion_at: float = float(_env("AUDIO_FUSION_AT", 0.7))
+
 
 settings = Settings()

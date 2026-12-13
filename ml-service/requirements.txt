@@ -10,3 +10,4 @@ torchvision
 ultralytics==8.4.190
 pytest
 httpx
+transformers

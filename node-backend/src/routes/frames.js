@@ -8,13 +8,14 @@ const { inferFrame } = require('../services/mlClient');
 const { maybeCreateAlert, toPublic: alertToPublic } = require('../services/alertService');
 
 /**
- * POST /api/frames   multipart: frame (image, required), sessionId (required), audio (optional, ignored for now)
+ * POST /api/frames   multipart: frame (image, required), sessionId (required), audio (optional WAV clip, forwarded to the ML service)
  *
  * 1. check the session  2. send the frame to the ML service  3. store the reading
  * 4. raise an alert if needed  5. push live events  6. return the ML result + readingId + timestamp
  */
 router.post('/', upload.fields([{ name: 'frame', maxCount: 1 }, { name: 'audio', maxCount: 1 }]), wrap(async (req, res) => {
   const frame = req.files && req.files.frame && req.files.frame[0];
+  const audio = req.files && req.files.audio && req.files.audio[0];
   const { sessionId } = req.body || {};
 
   if (!frame) throw new AppError(400, "Field 'frame' (an image file) is required.");
@@ -24,7 +25,7 @@ router.post('/', upload.fields([{ name: 'frame', maxCount: 1 }, { name: 'audio',
   if (!session) throw new AppError(404, 'Session not found.');
   if (session.endedAt) throw new AppError(400, 'Session has already ended.');
 
-  const result = await inferFrame(frame.buffer, frame.originalname || 'frame.jpg', frame.mimetype || 'image/jpeg', session._id);
+  const result = await inferFrame(frame.buffer, frame.originalname || 'frame.jpg', frame.mimetype || 'image/jpeg', session._id, audio);
 
   const reading = await Reading.create({
     sessionId: session._id,

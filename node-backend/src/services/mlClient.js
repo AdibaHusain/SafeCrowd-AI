@@ -5,11 +5,15 @@ const { AppError } = require('../middleware/errors');
  * Sends one frame to the ML service (POST /infer/pipeline) and returns its JSON.
  * Node 18+ has fetch / FormData / Blob built in, so no extra packages are needed.
  */
-async function inferFrame(buffer, filename = 'frame.jpg', mimetype = 'image/jpeg', sessionId = null) {
+async function inferFrame(buffer, filename = 'frame.jpg', mimetype = 'image/jpeg', sessionId = null, audio = null) {
   const form = new FormData();
   // session_id lets the ML service's risk engine smooth the count and compute the trend per session (contract v0.3)
   if (sessionId) form.append('session_id', String(sessionId));
   form.append('frame', new Blob([buffer], { type: mimetype }), filename);
+  // optional audio clip (WAV): the ML service turns it into audio_risk; if it cannot, it just leaves audio_risk null
+  if (audio && audio.buffer && audio.buffer.length) {
+    form.append('audio', new Blob([audio.buffer], { type: audio.mimetype || 'audio/wav' }), audio.originalname || 'audio.wav');
+  }
 
   let res;
   try {
