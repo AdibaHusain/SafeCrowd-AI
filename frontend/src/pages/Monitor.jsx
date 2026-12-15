@@ -7,20 +7,22 @@ import RiskHalo from '../components/RiskHalo.jsx';
 import ZoneGrid from '../components/ZoneGrid.jsx';
 import CountChart from '../components/CountChart.jsx';
 import AlertFeed from '../components/AlertFeed.jsx';
+import AudioMeter from '../components/AudioMeter.jsx';
 import { IconPlay, IconStop, IconWarn } from '../components/Icons.jsx';
 
 export default function Monitor() {
   const { mode, token, alerts, pushAlert } = useApp();
   const monitor = useMonitor({ mode, token, pushAlert });
-  const { latest, readings, running, error, start, stop, stats } = monitor;
+  const { latest, readings, running, error, start, stop, stats, audio } = monitor;
 
   const [source, setSource] = useState('video');
   const [file, setFile] = useState(null);
   const [fps, setFps] = useState(1);
+  const [audioSource, setAudioSource] = useState('off');
   const [speed, setSpeed] = useState(2);
   const [name, setName] = useState('Gate B camera');
 
-  const go = () => start(mode === 'demo' ? { speed } : { source, file, fps, name });
+  const go = () => start(mode === 'demo' ? { speed } : { source, file, fps, name, audioSource });
 
   return (
     <>
@@ -67,6 +69,13 @@ export default function Monitor() {
                     {[0.5, 1, 2, 5].map((f) => <option key={f} value={f}>{f}</option>)}
                   </select>
                 </label>
+                <label>Sound
+                  <select value={audioSource} onChange={(e) => setAudioSource(e.target.value)} disabled={running}>
+                    <option value="off">Off</option>
+                    <option value="mic">Microphone</option>
+                    {source === 'video' && <option value="video">Sound of the video file</option>}
+                  </select>
+                </label>
                 <label>Session name<input type="text" value={name} onChange={(e) => setName(e.target.value)} disabled={running} /></label>
               </>
             ) : (
@@ -100,6 +109,11 @@ export default function Monitor() {
             <div><dt>Trend</dt><dd>{latest && latest.trend != null ? `${latest.trend > 0 ? '+' : ''}${latest.trend.toFixed(1)}/s` : '–'}</dd></div>
             <div><dt>Time to critical</dt><dd>{latest && latest.ttc != null ? (latest.ttc === 0 ? 'Now' : `${Math.round(latest.ttc)} s`) : '–'}</dd></div>
           </dl>
+        </section>
+
+        <section className="panel audio-panel">
+          <h2>Sound risk</h2>
+          <AudioMeter readings={readings} audio={audio} simulated={mode === 'demo'} />
         </section>
 
         <section className="panel zone-panel">

@@ -276,3 +276,13 @@ input:disabled, select:disabled { opacity: .55; }
 
 .login-halo .halo-note { color: #eaffff; background: rgba(5, 15, 31, 0.78); border: 1px solid var(--line-strong); border-radius: 6px; padding: 3px 12px; margin-top: 8px; }
 .login-halo .halo-scale { display: none; }
+
+/* ---------- sound meter ---------- */
+.ameter-top { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+.ameter-top b { font-family: var(--display); font-size: 38px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; text-shadow: 0 0 22px currentColor; }
+.ameter-top span { color: var(--muted); font-size: 14px; }
+.ameter-bar { position: relative; height: 12px; border-radius: 3px; background: rgba(201, 251, 255, 0.1); overflow: hidden; }
+.ameter-bar i { position: absolute; inset: 0 auto 0 0; transition: width .5s, background .4s; box-shadow: 0 0 14px currentColor; }
+.ameter-bar u { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(255, 255, 255, 0.35); }
+.ameter-spark { width: 100%; height: 36px; margin-top: 12px; display: block; }
+.ameter .muted { margin-top: 10px; }
