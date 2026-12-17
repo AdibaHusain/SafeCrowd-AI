@@ -8,3 +8,7 @@ __pycache__/
 *.pt
 test_images/
 result.txt
+audio_set/
+audio_cache.npz
+clips/
+baseline_esc50_only/
