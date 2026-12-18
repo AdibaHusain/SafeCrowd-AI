@@ -98,6 +98,37 @@ describe('health + auth', () => {
   });
 });
 
+describe('register', () => {
+  const body = { name: 'New Person', email: 'New.Person@Example.com', password: 'longenough1' };
+  test('creates an operator, logs in, and the same email cannot register twice', async () => {
+    const r = await request(app).post('/api/auth/register').send(body);
+    expect(r.status).toBe(201);
+    expect(r.body.user.role).toBe('operator');
+    expect((await request(app).get('/api/sessions').set(auth(r.body.token))).status).toBe(200);
+    const login = await request(app).post('/api/auth/login').send({ email: 'new.person@example.com', password: 'longenough1' });
+    expect(login.status).toBe(200);
+    expect((await request(app).post('/api/auth/register').send({ ...body, email: 'NEW.PERSON@example.com' })).status).toBe(409);
+  });
+  test('cannot ask for the admin role', async () => {
+    const r = await request(app).post('/api/auth/register').send({ name: 'Sneaky', email: 'sneaky@example.com', password: 'longenough1', role: 'admin' });
+    expect(r.status).toBe(201);
+    expect(r.body.user.role).toBe('operator');
+  });
+  test('rejects bad input', async () => {
+    const bad = (o) => request(app).post('/api/auth/register').send({ ...body, email: 'x1@example.com', ...o });
+    expect((await bad({ password: 'short' })).status).toBe(400);
+    expect((await bad({ email: 'not-an-email' })).status).toBe(400);
+    expect((await bad({ name: ' ' })).status).toBe(400);
+    expect((await request(app).post('/api/auth/register').send({})).status).toBe(400);
+  });
+  test('can be switched off', async () => {
+    const env = require('../src/config/env');
+    env.allowSignup = false;
+    try { expect((await request(app).post('/api/auth/register').send({ ...body, email: 'off@example.com' })).status).toBe(403); }
+    finally { env.allowSignup = true; }
+  });
+});
+
 describe('sessions', () => {
   test('create, list, end (twice is fine), invalid source/id', async () => {
     const c = await request(app).post('/api/sessions').set(auth(opToken)).send({ name: 'Gate 1', source: 'webcam' });

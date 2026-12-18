@@ -178,13 +178,14 @@ Response `200`:
 
 ## 5. Backend API (`node-backend`, port 5000)
 
-All endpoints except `/api/health` and `/api/auth/login` require the header
+All endpoints except `/api/health`, `/api/auth/login` and `/api/auth/register` require the header
 `Authorization: Bearer <token>`.
 
 | Method | Path | Description |
 |---|---|---|
 | GET | `/api/health` | Backend status |
 | POST | `/api/auth/login` | Authenticates a user |
+| POST | `/api/auth/register` | Creates an operator account and signs it in (v0.3.1) |
 | POST | `/api/sessions` | Starts a monitoring session |
 | PATCH | `/api/sessions/:id/end` | Ends a session |
 | GET | `/api/sessions` | Lists sessions |
@@ -203,6 +204,18 @@ Response `200`:
 { "token": "<jwt>", "user": { "id": "...", "name": "...", "role": "admin" } }
 ```
 Roles: `admin`, `operator`. Errors: `401` (invalid credentials).
+
+### 5.1.1 `POST /api/auth/register` (v0.3.1)
+
+Request:
+```json
+{ "name": "Asha", "email": "asha@example.com", "password": "at-least-8-characters" }
+```
+Response `201`: same shape as login (`{ "token": "<jwt>", "user": { ... } }`), so the new user is signed in at once.
+The account is always an `operator`; a `role` in the request is ignored. `admin` accounts are created only by `npm run seed`.
+The email is stored in lower case. Errors: `400` (invalid name, email or password; the password must be 8 to 72 characters),
+`409` (email already registered), `429` (too many sign-ups from one IP address; `SIGNUP_LIMIT_PER_HOUR`, default 10),
+`403` (sign-up switched off with `ALLOW_SIGNUP=false`).
 
 ### 5.2 `POST /api/sessions`
 
@@ -313,3 +326,4 @@ requires a new version and notice to all component owners.
 | 0.2 | 2026-11-29 | Added `/infer/audio`, `audio_risk`, single-model endpoints, session end, Socket.IO authentication, data model |
 | 0.2.1 | 2026-12-11 | Clarified: ML request timeout is at least 30 s on CPU (the backend default is 30000 ms). No field changes |
 | 0.3 | 2026-12-11 | Added optional request field `session_id` and optional response fields `smoothed_count`, `trend_per_s`, `seconds_to_critical`, `early_warning`, `zones` (risk engine). Backward compatible |
+| 0.3.1 | 2026-12-18 | Added `POST /api/auth/register` (public sign-up creates operator accounts). Backward compatible |
