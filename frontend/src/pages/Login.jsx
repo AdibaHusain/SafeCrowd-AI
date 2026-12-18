@@ -29,7 +29,7 @@ export default function Login() {
   return (
     <main className="login">
       <section className="login-hero">
-        <div className="brand"><Logo size={40} /><span>Crowd safety intelligence</span></div>
+        <div className="brand"><Logo size={64} /><span>Crowd safety intelligence</span></div>
         <h1 className="wordmark">SafeCrowd<span>AI</span></h1>
         <div className="rule" />
         <p className="tagline">See a crowd building before it becomes dangerous. Live counts, risk and early warning from any camera.</p>

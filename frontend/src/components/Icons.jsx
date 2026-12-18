@@ -11,14 +11,5 @@ export const IconStop = ({ size }) => wrap(<rect x="6" y="6" width="12" height="
 export const IconWarn = ({ size }) => wrap(<><path d="M12 3 2 20h20L12 3Z" /><path d="M12 10v5M12 18h.01" /></>, size);
 
 export function Logo({ size = 34 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-label="SafeCrowd AI">
-      <rect width="32" height="32" rx="9" fill="#0b1c33" stroke="rgba(160,240,250,.35)" />
-      <g strokeLinecap="round" strokeWidth="2.4" fill="none">
-        <path d="M6.5 21a10.5 10.5 0 0 1 19 0" stroke="#7fe8f2" />
-        <path d="M10.5 21a6.5 6.5 0 0 1 11 0" stroke="#6ee7a6" />
-      </g>
-      <circle cx="16" cy="22.4" r="2.5" fill="#ffd166" />
-    </svg>
-  );
+  return <img src="/logo-mark.png" width={size} height={size} alt="SafeCrowd AI" style={{ objectFit: 'contain', display: 'block' }} />;
 }

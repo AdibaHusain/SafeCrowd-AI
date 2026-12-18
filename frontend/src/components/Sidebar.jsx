@@ -11,7 +11,7 @@ const items = [
 export default function Sidebar({ onLogout, alertCount }) {
   return (
     <nav className="rail" aria-label="Main">
-      <div className="rail-logo"><Logo /></div>
+      <div className="rail-logo"><Logo size={40} /></div>
       <div className="rail-items">
         {items.map(({ to, label, Icon }) => (
           <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `rail-link${isActive ? ' active' : ''}`} title={label} aria-label={label}>
