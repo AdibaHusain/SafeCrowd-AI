@@ -17,6 +17,9 @@ const env = {
   clientOrigins: (process.env.CLIENT_ORIGIN || '*').split(',').map((s) => s.trim()).filter(Boolean),
   alertCooldownSeconds: num('ALERT_COOLDOWN_SECONDS', 10),
   maxUploadMb: num('MAX_UPLOAD_MB', 10),
+  // Public sign-up creates operator accounts only. Set ALLOW_SIGNUP=false to switch it off.
+  allowSignup: (process.env.ALLOW_SIGNUP || 'true').toLowerCase() !== 'false',
+  signupLimitPerHour: num('SIGNUP_LIMIT_PER_HOUR', 10),
 };
 
 if (env.jwtSecret === 'dev-secret-change-me' && process.env.NODE_ENV === 'production') {

@@ -25,6 +25,12 @@ export function AppProvider({ children }) {
     setAlerts((prev) => [{ ...a, id: key }, ...prev].slice(0, 300));
   }, []);
 
+  const register = useCallback(async (name, email, password) => {
+    const r = await request('/auth/register', { method: 'POST', json: { name, email, password } });
+    setToken(r.token); setUser(r.user); setDemo(false);
+    write('sc_token', r.token); write('sc_user', JSON.stringify(r.user)); write('sc_demo', null);
+  }, []);
+
   const login = useCallback(async (email, password) => {
     const r = await request('/auth/login', { method: 'POST', json: { email, password } });
     setToken(r.token); setUser(r.user); setDemo(false);
@@ -59,8 +65,8 @@ export function AppProvider({ children }) {
   }, [mode, token, pushAlert, logout]);
 
   const value = useMemo(() => ({
-    token, user, mode, alerts, health, socketUp, login, enterDemo, logout, pushAlert, setAlerts,
-  }), [token, user, mode, alerts, health, socketUp, login, enterDemo, logout, pushAlert]);
+    token, user, mode, alerts, health, socketUp, login, register, enterDemo, logout, pushAlert, setAlerts,
+  }), [token, user, mode, alerts, health, socketUp, login, register, enterDemo, logout, pushAlert]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

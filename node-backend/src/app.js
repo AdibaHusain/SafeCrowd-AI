@@ -8,6 +8,7 @@ const { notFound, errorHandler } = require('./middleware/errors');
 function createApp({ io } = {}) {
   const app = express();
   app.set('io', io);
+  app.set('trust proxy', 1);          // behind Render/Vercel proxies req.ip is the visitor, not the proxy
 
   app.use(cors({ origin: env.clientOrigins.includes('*') ? true : env.clientOrigins }));
   app.use(express.json({ limit: '1mb' }));

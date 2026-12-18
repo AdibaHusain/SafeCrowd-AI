@@ -34,8 +34,9 @@ turns the count into a risk score and an alert level that operators can act on.
 - **Risk and early warning:** counts are converted into a risk score and four alert levels
   (`normal`, `watch`, `warning`, `critical`). The design target is to flag rising density *before* it
   becomes critical, using the trend of the count over time.
-- **Multimodal (planned):** an audio branch (scream and shout detection) will contribute an `audio_risk`
-  signal to the same risk score.
+- **Multimodal:** an audio branch (AST, pre-trained on AudioSet) scores a short sound clip for screams, shouts,
+  gunshots and similar events and reports an `audio_risk`. It is shown next to the crowd risk on the dashboard and
+  can optionally lift a `normal` level to `watch` (off by default, see [Audio branch](#audio-branch)).
 - **Production-style architecture:** a FastAPI ML service, a Node.js backend with live Socket.IO events,
   and a React dashboard, connected by a versioned [API contract](docs/api-contract.md).
 
@@ -64,10 +65,10 @@ flowchart LR
 |---|---|---|---|
 | ML training and evaluation | [`ml-training/`](ml-training) | PyTorch, Ultralytics, Kaggle notebooks | Done |
 | ML service | [`ml-service/`](ml-service) | FastAPI, PyTorch | Done |
-| Backend | [`node-backend/`](node-backend) | Express, Socket.IO, MongoDB | Done (core) |
+| Backend | [`node-backend/`](node-backend) | Express, Socket.IO, MongoDB | Done |
 | Capture client | [`capture-client/`](capture-client) | Browser (webcam / video upload) | Done |
-| Dashboard | [`frontend/`](frontend) | React, Vite, Tailwind | Planned |
-| Audio branch | [`ml-training/audio/`](ml-training/audio) | PANNs | Planned |
+| Dashboard | [`frontend/`](frontend) | React, Vite, Socket.IO, custom SVG charts | Done (demo mode and live mode) |
+| Audio branch | [`ml-service/app/audio.py`](ml-service/app/audio.py), results in [`ml-training/audio/`](ml-training/audio) | AST (AudioSet), not retrained | Done (threshold tuned, fusion off by default) |
 | Documentation | [`docs/`](docs) | Markdown | Ongoing |
 
 ---
@@ -121,16 +122,19 @@ Each model has its own documentation and artifacts:
 ```
 SafeCrowd-AI/
 ├── docs/
-│   └── api-contract.md        # Interfaces between all components (v0.2)
+│   ├── api-contract.md        # Interfaces between all components
+│   ├── deployment.md          # Deploying online without Docker
+│   └── ablation.md            # Model and gate comparison
 ├── ml-training/
 │   ├── csrnet_partA_v1/       # CSRNet: notebook, weights, results
 │   ├── p2pnet/                # P2PNet: notebook, weights, results
 │   ├── yolov9m/               # YOLOv9m: notebook, weights, detector wrapper, results
-│   └── audio/                 # Audio branch (planned)
+│   └── audio/                 # Audio branch: tuning results, ROC curve, clip sources
 ├── ml-service/                # FastAPI service: CSRNet + YOLOv9m + P2PNet pipeline
 ├── node-backend/              # REST API, Socket.IO, MongoDB
 ├── capture-client/            # Webcam / video frame capture
-└── frontend/                  # React dashboard
+├── frontend/                  # React dashboard
+└── docker-compose.yml         # Whole system with one command
 ```
 
 ---
@@ -180,9 +184,77 @@ Example response (abridged):
 
 ### Run the full system
 
-Start the services in this order: ML service (port 8001), Node backend (port 5000), dashboard (port 5173).
-The backend reads the ML service address from `ML_SERVICE_URL` in its `.env` file. Detailed setup for the backend,
-capture client, and dashboard will be added to their folders as they are completed.
+**Option 1: Docker (one command).** Needs Docker Desktop and about 8 GB of free disk for the images.
+
+```bash
+cp .env.example .env               # then set JWT_SECRET to a long random value
+docker compose up --build
+docker compose run --rm backend npm run seed     # first time only: creates the demo logins
+```
+
+Open the dashboard at <http://localhost:8080>. The ML service takes a minute to load its three models; the first
+audio clip also downloads the AST model (about 350 MB, kept in a Docker volume).
+
+**Option 2: four terminals (no Docker).** Start the services in this order:
+
+| # | What | Command (from the repository folder) |
+|---|---|---|
+| 1 | MongoDB | local `mongod`, or a MongoDB Atlas connection string in `node-backend/.env` |
+| 2 | ML service | `cd ml-service`, activate the venv, `uvicorn app.main:app --port 8001` |
+| 3 | Backend | `cd node-backend`, `cp .env.example .env` and edit it, `npm install`, `npm run seed` (first time), `npm start` |
+| 4 | Dashboard | `cd frontend`, `cp .env.example .env`, `npm install`, `npm run dev`, open <http://localhost:5173> |
+
+**Accounts.** On the login page choose **Create account** (name, email, password of at least 8 characters). New
+accounts are always `operator`; an `admin` can only be created with `npm run seed`
+(`SEED_*` values in `node-backend/.env.example`; change the default passwords before any real use). Sign-up can be
+switched off with `ALLOW_SIGNUP=false` and is limited per IP address (`SIGNUP_LIMIT_PER_HOUR`).
+**"Open the demo without a backend"** on the login page runs a simulated crowd, which is the safest way to show the
+dashboard when the live system is not available.
+
+In live mode choose a webcam or a video file, then optionally a sound source (microphone, or the sound of the
+video file). On a CPU one frame takes several seconds, so use 1 frame per second or less. Tests:
+`cd ml-service && python -m pytest -q` and `cd node-backend && npm test` (the backend tests wipe the database
+named in `TEST_MONGO_URI`, so point it at a separate test database).
+
+### Deployed setup (no Docker)
+
+The project can run online with free services. Step-by-step instructions are in
+[`docs/deployment.md`](docs/deployment.md).
+
+| Part | Where | Note |
+|---|---|---|
+| Dashboard | Vercel (root directory `frontend`, variable `VITE_API_URL`) | `frontend/vercel.json` makes page refreshes work |
+| Backend | Render web service (root directory `node-backend`) | the free plan sleeps after 15 minutes idle; the first request takes about a minute |
+| Database | MongoDB Atlas | |
+| ML service | the team laptop, exposed with `cloudflared tunnel --url http://localhost:8001 --protocol http2` | free hosts do not have enough memory for the three models; the tunnel address changes each time, so `ML_SERVICE_URL` on Render must be updated |
+
+Without the ML service the dashboard still opens, you can sign in, and the demo mode works.
+
+### Audio branch
+
+`POST /infer/audio` scores a WAV clip with the AudioSet-trained AST model; `/infer/pipeline` accepts an optional
+`audio` file next to the frame. The dashboard sends the last ~10 s of sound every few seconds. The model is used as
+is; only the decision threshold was chosen, on a tune set, and measured once on a separate test set
+(80 danger and 160 safe clips in each of the two sets, from ESC-50 plus extra Freesound, Wikimedia and SESA clips):
+
+| Test set result | Value |
+|---|---|
+| AUC | 0.969 |
+| Danger clips caught | 62 of 80 (recall 0.78) |
+| False alarms on safe clips | 6 of 160 (precision 0.91) |
+
+Full tables, mistakes, and the clip list with licences: [`ml-training/audio/`](ml-training/audio). Please read the
+limitations there. In short: the sample is small, clips of one recording can appear in both sets, the chosen
+threshold (0.015) leaves little margin, and most missed clips are glass breaking, which the risk weights do not
+cover. Because of this `AUDIO_FUSION` is **off** by default, so audio is shown but never changes the alert level.
+
+### Known limitations
+
+- Alert thresholds (100 / 200 / 350 people) are fixed design values and are not tuned to a specific camera.
+- The early-warning rule (a trend of the smoothed count) was checked on simulated ramps. Its lead time on real
+  crowd video has not been measured yet.
+- CPU inference is slow (several seconds per frame). A GPU is needed for real-time use.
+- The dashboard has not been tested on phones or tablets.
 
 ---
 
@@ -197,7 +269,9 @@ endpoints, backend REST API, Socket.IO events, data model, and error conventions
 | ML service | `POST /infer/pipeline` | Density-gated count, risk score, and alert level for one frame |
 | ML service | `POST /infer/csrnet`, `/infer/yolo`, `/infer/p2pnet` | Run a single model |
 | ML service | `GET /health` | Loaded models and device |
-| Backend | `POST /api/frames` | Submit a frame, store the reading, raise alerts |
+| ML service | `POST /infer/audio` | Sound risk (0 to 1) for one WAV clip |
+| Backend | `POST /api/auth/register`, `POST /api/auth/login` | Create an operator account, sign in |
+| Backend | `POST /api/frames` | Submit a frame (and optional audio), store the reading, raise alerts |
 | Backend | `GET /api/alerts` | Alert history |
 | Backend | Socket.IO `reading:new`, `alert:new` | Live dashboard updates |
 
@@ -209,6 +283,7 @@ endpoints, backend REST API, Socket.IO events, data model, and error conventions
 |---|---|
 | [ShanghaiTech Part A](https://github.com/desenzhou/ShanghaiTechDataset) | Training and evaluation of CSRNet and P2PNet |
 | [WiderPerson](http://www.cbsr.ia.ac.cn/users/sfzhang/WiderPerson/) | Fine-tuning and evaluation of YOLOv9m |
+| [ESC-50](https://github.com/karolpiczak/ESC-50) and Freesound, Wikimedia, SESA clips | Tuning and testing the audio threshold (list and licences in `ml-training/audio/clips_sources.csv`) |
 
 Datasets are not stored in this repository. The training notebooks in `ml-training/` document how they were
 prepared (Kaggle environment).
@@ -223,6 +298,8 @@ prepared (Kaggle environment).
   Congested Scenes*, CVPR 2018.
 - Song et al., *Rethinking Counting and Localization in Crowds: A Purely Point-Based Framework*, ICCV 2021 (P2PNet).
 - [YOLOv9](https://github.com/WongKinYiu/yolov9) and [Ultralytics](https://github.com/ultralytics/ultralytics).
+- Gong, Chung and Glass, *AST: Audio Spectrogram Transformer*, Interspeech 2021 (audio branch, via Hugging Face
+  `MIT/ast-finetuned-audioset-10-10-0.4593`).
 - ShanghaiTech and WiderPerson dataset authors.
 
 ## License
